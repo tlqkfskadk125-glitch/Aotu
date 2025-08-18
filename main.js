@@ -1,6 +1,46 @@
-console.log('[ELECTRON] main.js loaded, NODE_ENV:', process.env.NODE_ENV);
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
+
+// 이하 모든 코드(ipcMain.handle, 함수, createWindow 등)...
+ipcMain.handle('refresh-money', async () => {
+	return await getUserInfoFromSite('money');
+});
+ipcMain.handle('refresh-point', async () => {
+	return await getUserInfoFromSite('point');
+});
+
+async function getUserInfoFromSite(type) {
+	return new Promise((resolve) => {
+		// 마지막 로그인 도메인 기억 (간단히 domain 변수 활용, 실제로는 별도 관리 필요)
+		if (!global.lastLoginDomain) return resolve('');
+		const win = new BrowserWindow({
+			show: false,
+			webPreferences: {
+				preload: path.resolve(__dirname, 'public', 'preload.js'),
+				nodeIntegration: false,
+				contextIsolation: true,
+			},
+		});
+		win.loadURL(global.lastLoginDomain);
+		win.webContents.on('did-finish-load', async () => {
+			try {
+				const result = await win.webContents.executeJavaScript(`
+					(function() {
+						const money = Array.from(document.querySelectorAll('.MuiBox-root.css-0')).find(el => el.textContent.includes('머니'))?.textContent.replace(/[^\d.,]/g, '') || '';
+						const point = Array.from(document.querySelectorAll('.MuiBox-root.css-0')).find(el => el.textContent.includes('포인트'))?.textContent.replace(/[^\d.,]/g, '') || '';
+						return { money, point };
+					})();
+				`);
+				win.close();
+				resolve(type === 'money' ? result.money : result.point);
+			} catch {
+				win.close();
+				resolve('');
+			}
+		});
+	});
+}
+
 
 let loginWin = null;
 
@@ -24,6 +64,7 @@ function createWindow() {
 
 	 ipcMain.removeAllListeners('open-login-site');
 	 ipcMain.on('open-login-site', (event, url) => {
+	global.lastLoginDomain = url;
 		 console.log('[ELECTRON] open-login-site:', url);
 		 if (!/^https?:\/\//.test(url)) url = 'http://' + url;
 		 if (loginWin) {

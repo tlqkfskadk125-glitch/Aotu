@@ -1,11 +1,48 @@
 
 import "../App.css";
 
-
-function BettingPanel() {
+function BettingPanel({ nickname = '', money = '', point = '', onRefreshMoney, onRefreshPoint }) {
   return (
-    <div style={{ display: "flex", flexDirection: "row", gap: 18 }}>
-      <div style={{ flex: 3, transform: 'scale(1.2)', transformOrigin: 'top left', width: '120%' }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 18, alignItems: 'stretch' }}>
+      {/* 상단 정보/버튼 패널 */}
+  <div style={{ display: 'flex', gap: 16, marginBottom: 8 }}>
+        <div style={{ background: '#23242a', borderRadius: 8, padding: '16px 24px', minWidth: 120, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 72 }}>
+          <div style={{ color: '#aaa', fontSize: 13, marginBottom: 4, textAlign: 'center', width: '100%' }}>닉네임</div>
+          <div style={{ fontWeight: 'bold', fontSize: 18, color: '#21cbf3', textAlign: 'center', width: '100%' }}>{nickname || '-'}</div>
+        </div>
+        <div style={{ background: '#23242a', borderRadius: 8, padding: '16px 24px', minWidth: 120, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 72 }}>
+          <div style={{ color: '#aaa', fontSize: 13, marginBottom: 4, textAlign: 'center', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            머니
+            <button onClick={onRefreshMoney} style={{ marginLeft: 8, background: 'none', border: 'none', color: '#ffd700', cursor: 'pointer', fontSize: 15 }} title="새로고침">⟳</button>
+          </div>
+          <div style={{ fontWeight: 'bold', fontSize: 18, color: '#ffd700', textAlign: 'center', width: '100%' }}>{money || '-'}</div>
+        </div>
+        <div style={{ background: '#23242a', borderRadius: 8, padding: '16px 24px', minWidth: 120, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 72 }}>
+          <div style={{ color: '#aaa', fontSize: 13, marginBottom: 4, textAlign: 'center', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            포인트
+            <button onClick={onRefreshPoint} style={{ marginLeft: 8, background: 'none', border: 'none', color: '#ff7f50', cursor: 'pointer', fontSize: 15 }} title="새로고침">⟳</button>
+          </div>
+          <div style={{ fontWeight: 'bold', fontSize: 18, color: '#ff7f50', textAlign: 'center', width: '100%' }}>{point || '-'}</div>
+        </div>
+        {/* 포인트 전환, 사이트 접속 버튼 패널 */}
+        <div style={{ background: '#23242a', borderRadius: 8, padding: '16px 24px', minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center', alignItems: 'center', height: 72 }}>
+          <div style={{ display: 'flex', flexDirection: 'row', gap: 12, width: '100%', justifyContent: 'center', alignItems: 'center' }}>
+            <button style={{ background: '#ff7f50', color: '#fff', border: 'none', borderRadius: 4, padding: '10px 0', fontWeight: 'bold', fontSize: 16, cursor: 'pointer', flex: 1, minWidth: 0 }}>
+              포인트 전환
+            </button>
+            <button style={{ background: '#21cbf3', color: '#23242a', border: 'none', borderRadius: 4, padding: '10px 0', fontWeight: 'bold', fontSize: 16, cursor: 'pointer', flex: 1, minWidth: 0 }}>
+              사이트 접속
+            </button>
+          </div>
+        </div>
+        {/* 추가 패널 */}
+        <div style={{ background: '#23242a', borderRadius: 8, padding: '16px 24px', minWidth: 180, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 72 }}>
+          <button style={{ background: '#e74c3c', color: '#fff', border: 'none', borderRadius: 4, padding: '10px 0', fontWeight: 'bold', fontSize: 16, cursor: 'pointer', width: '100%' }}>
+            모두 정지
+          </button>
+        </div>
+      </div>
+      <div style={{ width: '100%', transform: 'scale(1)', transformOrigin: 'top left', marginLeft: 0, paddingLeft: 0 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
           {[1, 2, 3, 4].map((room) => (
             <div key={room} className="box-panel" style={{ minHeight: 384, padding: 0, display: "flex", flexDirection: "row", gap: 0, fontSize: '1.2em' }}>
@@ -90,8 +127,8 @@ function BettingPanel() {
           ))}
         </div>
       </div>
-      {/* 우측 플레이어 리스트 */}
-      <div className="box-panel" style={{ width: 260, minWidth: 200, maxHeight: 600, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+      {/* 하단 플레이어 리스트 */}
+      <div className="box-panel" style={{ width: '100%', minWidth: 200, maxHeight: 220, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
         <div style={{ color: "#21cbf3", fontWeight: 700, fontSize: 16, marginBottom: 8 }}>플레이어 리스트</div>
         {[...Array(20)].map((_, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#181a20", borderRadius: 6, padding: "6px 10px", marginBottom: 4 }}>

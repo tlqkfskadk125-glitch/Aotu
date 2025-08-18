@@ -81,7 +81,25 @@ function App() {
 				))}
 			</nav>
 			<div className="content">
-				{activeTab === "배팅" && <BettingPanel />}
+						{activeTab === "배팅" && (
+						  <BettingPanel
+						    nickname={nickname}
+						    money={money}
+						    point={point}
+						    onRefreshMoney={async () => {
+						      if (window.electronAPI?.refreshMoney) {
+						        const newMoney = await window.electronAPI.refreshMoney();
+						        setMoney(newMoney || "-");
+						      }
+						    }}
+						    onRefreshPoint={async () => {
+						      if (window.electronAPI?.refreshPoint) {
+						        const newPoint = await window.electronAPI.refreshPoint();
+						        setPoint(newPoint || "-");
+						      }
+						    }}
+						  />
+						)}
 				{activeTab === "룸설정" && <RoomSettingPanel />}
 				{activeTab === "서식" && <FormatPanel />}
 						{activeTab === "옵션" && (
@@ -90,6 +108,18 @@ function App() {
 								nickname={nickname}
 								money={money}
 								point={point}
+								onRefreshMoney={async () => {
+									if (window.electronAPI?.refreshMoney) {
+										const newMoney = await window.electronAPI.refreshMoney();
+										setMoney(newMoney || "-");
+									}
+								}}
+								onRefreshPoint={async () => {
+									if (window.electronAPI?.refreshPoint) {
+										const newPoint = await window.electronAPI.refreshPoint();
+										setPoint(newPoint || "-");
+									}
+								}}
 							/>
 						)}
 			</div>
