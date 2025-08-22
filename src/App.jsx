@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import BettingPanel from "./components/BettingPanel";
+import BettingPage from "./BettingPage";
 import FormatPanel from "./components/FormatPanel";
 import OptionsPanel from "./components/OptionsPanel";
 import RoomSettingPanel from "./components/RoomSettingPanel";
@@ -81,25 +81,7 @@ function App() {
 				))}
 			</nav>
 			<div className="content">
-						{activeTab === "배팅" && (
-						  <BettingPanel
-						    nickname={nickname}
-						    money={money}
-						    point={point}
-						    onRefreshMoney={async () => {
-						      if (window.electronAPI?.refreshMoney) {
-						        const newMoney = await window.electronAPI.refreshMoney();
-						        setMoney(newMoney || "-");
-						      }
-						    }}
-						    onRefreshPoint={async () => {
-						      if (window.electronAPI?.refreshPoint) {
-						        const newPoint = await window.electronAPI.refreshPoint();
-						        setPoint(newPoint || "-");
-						      }
-						    }}
-						  />
-						)}
+						{activeTab === "배팅" && <BettingPage />}
 				{activeTab === "룸설정" && <RoomSettingPanel />}
 				{activeTab === "서식" && <FormatPanel />}
 						{activeTab === "옵션" && (

@@ -1,13 +1,15 @@
 {
   "files": {
-    "main.css": "./static/css/main.79cda048.css",
-    "main.js": "./static/js/main.38286316.js",
+    "main.css": "./static/css/main.d9392454.css",
+    "main.js": "./static/js/main.48da785d.js",
+    "static/media/NotoSansKR-Medium.woff2": "./static/media/NotoSansKR-Medium.7f9a211aa99ea524d808.woff2",
+    "static/media/NotoSansKR-Regular.woff2": "./static/media/NotoSansKR-Regular.15ccae3e9e426eabe6d1.woff2",
     "index.html": "./index.html",
-    "main.79cda048.css.map": "./static/css/main.79cda048.css.map",
-    "main.38286316.js.map": "./static/js/main.38286316.js.map"
+    "main.d9392454.css.map": "./static/css/main.d9392454.css.map",
+    "main.48da785d.js.map": "./static/js/main.48da785d.js.map"
   },
   "entrypoints": [
-    "static/css/main.79cda048.css",
-    "static/js/main.38286316.js"
+    "static/css/main.d9392454.css",
+    "static/js/main.48da785d.js"
   ]
 }
