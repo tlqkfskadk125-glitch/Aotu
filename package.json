@@ -5,20 +5,25 @@
   "main": "main.js",
   "homepage": "./",
   "dependencies": {
+    "puppeteer-core": "^22.15.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",
     "ws": "^8.18.3"
   },
   "devDependencies": {
+    "concurrently": "^9.2.0",
     "electron": "^28.2.3"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "electron": "electron ."
+  "react-start": "set PORT=3001 && react-scripts start",
+  "electron-start": "electron .",
+  "dev": "concurrently \"npm run react-start\" \"npm run electron-start\"",
+  "start": "npm run react-start",
+  "build": "react-scripts build",
+  "test": "react-scripts test",
+  "eject": "react-scripts eject",
+  "electron": "electron ."
   },
   "browserslist": {
     "production": [
