@@ -123,6 +123,30 @@ async function detectLogin(page) {
 
 // ===== 프라그마틱 자동화 =====
 async function automatePragmatic(page, browser) {
+  // 1. targetcreated 이벤트 미리 등록 (url 조건 완화)
+  browser.on("targetcreated", async (target) => {
+    try {
+      const newPage = await target.page();
+      if (!newPage) return;
+
+      console.log("[AUTO] 새창 감지:", target.url());
+
+      newPage.once("framenavigated", async (frame) => {
+        const url = frame.url();
+        console.log("[AUTO] 새창 URL 변경됨:", url);
+
+        if (url.includes("client.pragmaticplaylive.net/desktop/lobby")) {
+          await newPage.bringToFront();
+          await newPage.waitForSelector("span.ll_lx", { timeout: 20000 });
+          await newPage.click("span.ll_lx");
+          console.log("[AUTO] 멀티플레이 클릭 완료 ✅");
+        }
+      });
+    } catch (err) {
+      console.error("[AUTO] targetcreated 핸들러 오류:", err.message);
+    }
+  });
+
   try { await page.setViewport({ width: 1366, height: 768 }); } catch {}
   await page.waitForNetworkIdle({ idleTime: 800, timeout: 60000 }).catch(() => {});
 
@@ -178,7 +202,7 @@ async function automatePragmatic(page, browser) {
   // 4. 로비 새창 감지 (이벤트 기반, 새창에서만 멀티플레이 robust 클릭)
   browser.on("targetcreated", async (target) => {
     const url = target.url();
-    if (url.includes("pragmaticplaylive.net/desktop/lobby")) {
+    if (url.includes("client.pragmaticplaylive.net") && /\/desktop\/lobby\d*/.test(url)) {
       const newPage = await target.page();
       console.log("[AUTO] Pragmatic 로비 새창 감지:", url);
 
@@ -188,6 +212,29 @@ async function automatePragmatic(page, browser) {
       console.log("[AUTO] 멀티플레이 클릭 완료 ✅");
     }
   });
+
+  // robust 예 버튼 클릭 후 fallback: 이미 열린 pragmaticplaylive.net 새창 탐색
+  await delay(3000);
+  const targets = browser.targets();
+  for (const t of targets) {
+    const newPage = await t.page();
+    if (!newPage) continue;
+
+    // proxy/loading 상태도 robust하게 대기
+    if (newPage.url().includes("proxy/loading")) {
+      console.log("[AUTO] proxy/loading 감지됨. 로비 로딩 대기...");
+      await newPage.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 30000 });
+      const finalUrl = newPage.url();
+      console.log("[AUTO] 새창 최종 URL:", finalUrl);
+
+      if (finalUrl.includes("client.pragmaticplaylive.net/desktop/lobby")) {
+        await newPage.bringToFront();
+        await newPage.waitForSelector("span.ll_lx", { timeout: 20000 });
+        await newPage.click("span.ll_lx");
+        console.log("[AUTO] 멀티플레이 클릭 완료 ✅");
+      }
+    }
+  }
 }
 
 // ===== IPC 핸들러 =====
