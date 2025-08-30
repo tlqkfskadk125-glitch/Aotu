@@ -78,6 +78,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getCookies: () => ipcRenderer.invoke("get-cookies"),
   getSessionId: () => ipcRenderer.invoke("get-session-id"),
   startAutomation: () => ipcRenderer.send("start-automation"),
+  onAutomationSuccess: (callback) => {
+    ipcRenderer.on("auto:success", (_event, msg) => {
+      console.log("[PRELOAD] auto:success 이벤트 수신:", msg);
+      callback(msg);
+    });
+  }
 });
 // (중복 선언 제거)
 

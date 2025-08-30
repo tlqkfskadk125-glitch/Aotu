@@ -129,19 +129,38 @@ async function automatePragmatic(page, browser) {
       const newPage = await target.page();
       if (!newPage) return;
 
-      console.log("[AUTO] 새창 감지:", target.url());
+      const initialUrl = target.url();
+      console.log("[AUTO] 새창 감지:", initialUrl);
 
-      newPage.once("framenavigated", async (frame) => {
-        const url = frame.url();
-        console.log("[AUTO] 새창 URL 변경됨:", url);
+      if (newPage.url().includes("proxy/loading")) {
+        console.log("[AUTO] proxy/loading 감지됨. 로비 로딩 대기...");
+        await newPage.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 60000 });
+        const finalUrl = newPage.url();
+        console.log("[AUTO] 새창 최종 URL:", finalUrl);
 
-        if (url.includes("client.pragmaticplaylive.net/desktop/lobby")) {
+        if (finalUrl.includes("client.pragmaticplaylive.net/desktop/lobby")) {
           await newPage.bringToFront();
-          await newPage.waitForSelector("span.ll_lx", { timeout: 20000 });
-          await newPage.click("span.ll_lx");
-          console.log("[AUTO] 멀티플레이 클릭 완료 ✅");
+          // Pragmatic 로비 새창에서 멀티플레이 버튼 robust 클릭
+          await newPage.waitForFunction(() => {
+            return Array.from(document.querySelectorAll("span, button, div"))
+              .some(el => el.textContent && el.textContent.includes("멀티"));
+          }, { timeout: 20000 });
+
+          await clickByText(newPage, "멀티", { selectors: ["span","button","div"] });
+          console.log("[AUTO] 멀티플레이 robust 클릭 완료 ✅");
+
+          // 이후 칩(1K) 감지
+          await newPage.waitForFunction(() => {
+            return Array.from(document.querySelectorAll("span"))
+              .some(el => el.textContent.trim() === "1K");
+          }, { timeout: 60000 });
+
+          console.log("[AUTO] 배팅칩(1K) 감지됨 → 멀티방 진입 성공 ✅");
+          if (mainWindow && mainWindow.webContents) {
+            mainWindow.webContents.send("auto:success", "멀티방 진입 완료");
+          }
         }
-      });
+      }
     } catch (err) {
       console.error("[AUTO] targetcreated 핸들러 오류:", err.message);
     }
@@ -202,14 +221,22 @@ async function automatePragmatic(page, browser) {
   // 4. 로비 새창 감지 (이벤트 기반, 새창에서만 멀티플레이 robust 클릭)
   browser.on("targetcreated", async (target) => {
     const url = target.url();
-    if (url.includes("client.pragmaticplaylive.net") && /\/desktop\/lobby\d*/.test(url)) {
+    if (url.includes("client.pragmaticplaylive.net/desktop/lobby")) {
       const newPage = await target.page();
       console.log("[AUTO] Pragmatic 로비 새창 감지:", url);
 
       await newPage.bringToFront();
-      await newPage.waitForSelector("span.ll_lx", { timeout: 20000 });
-      await newPage.click("span.ll_lx");
-      console.log("[AUTO] 멀티플레이 클릭 완료 ✅");
+      // 칩 등장: 텍스트 "1K" 매칭으로 robust하게 감지
+      await newPage.waitForFunction(() => {
+        return Array.from(document.querySelectorAll("span")).some(el => (el.textContent || "").trim() === "1K");
+      }, { timeout: 60000 });
+      console.log("[AUTO] 배팅칩(1K) 감지됨 → 멀티방 진입 성공 ✅");
+
+      console.log("[MAIN] auto:success emit 직전");
+      if (mainWindow && mainWindow.webContents) {
+        mainWindow.webContents.send("auto:success", "멀티방 진입 완료");
+        console.log("[MAIN] auto:success emit 완료");
+      }
     }
   });
 
@@ -229,9 +256,14 @@ async function automatePragmatic(page, browser) {
 
       if (finalUrl.includes("client.pragmaticplaylive.net/desktop/lobby")) {
         await newPage.bringToFront();
-        await newPage.waitForSelector("span.ll_lx", { timeout: 20000 });
-        await newPage.click("span.ll_lx");
-        console.log("[AUTO] 멀티플레이 클릭 완료 ✅");
+        // Pragmatic 로비 새창에서 멀티플레이 버튼 robust 클릭
+        await newPage.waitForFunction(() => {
+          return Array.from(document.querySelectorAll("span, button, div"))
+            .some(el => el.textContent && el.textContent.includes("멀티"));
+        }, { timeout: 20000 });
+
+        await clickByText(newPage, "멀티", { selectors: ["span","button","div"] });
+        console.log("[AUTO] 멀티플레이 robust 클릭 완료 ✅");
       }
     }
   }
@@ -261,8 +293,9 @@ ipcMain.on("start-automation", async () => {
     const browser = await connectToChrome();
     const page = await pickPage(browser, currentDomain || "wd-888.com");
     await automatePragmatic(page, browser);
+
     mainWindow.webContents.send("auto:progress", "프라그마틱 멀티테이블 진입 완료");
-    try { mainWindow.hide(); } catch {}
+    // mainWindow.hide();  <-- 주석 처리 또는 삭제, UI 유지
   } catch (e) {
     console.error("[AUTOMATION] 실패:", e.message);
     mainWindow.webContents.send("auto:error", e.message || String(e));
@@ -326,9 +359,9 @@ app.whenReady().then(() => {
   createMainWindow();
 });
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+// app.on("window-all-closed", () => {
+//   if (process.platform !== "darwin") app.quit();
+// });
 
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
