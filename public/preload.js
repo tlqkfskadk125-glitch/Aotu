@@ -1,35 +1,31 @@
 
+console.log("preload.js loaded");
+
 const { contextBridge, ipcRenderer } = require("electron");
 
-// =======================================
-// 🔒 프라그마틱 자동화/봇 탐지 우회 패치 (중복 없이 한 번씩만)
-// =======================================
+// =============================
+// 🔒 안티 디텍션 패치 (중복 없이 한 번만)
+// =============================
 try {
-  // webdriver 감지 우회
   Object.defineProperty(navigator, "webdriver", {
     get: () => false,
   });
-  // plugins 감지 우회
   Object.defineProperty(navigator, "plugins", {
     get: () => [1, 2, 3],
   });
-  // languages 감지 우회
   Object.defineProperty(navigator, "languages", {
     get: () => ["ko-KR", "ko", "en-US", "en"],
   });
-  // userAgent 위장
   Object.defineProperty(navigator, "userAgent", {
     get: () => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   });
-  // platform 위장
   Object.defineProperty(navigator, "platform", {
     get: () => "Win32",
   });
-  // window.chrome 위장
   Object.defineProperty(window, "chrome", {
     get: () => ({ runtime: {} }),
   });
-  // userAgentData 제거/위장
+  // userAgentData는 undefined로 통일 (brands 등 Electron 흔적 방지)
   Object.defineProperty(navigator, "userAgentData", {
     get: () => undefined,
   });
@@ -37,16 +33,25 @@ try {
   console.error("[PRELOAD PATCH] Anti-detection patch error:", e);
 }
 
-// 로딩 차단 스크립트 무력화
+// 로딩 차단 스크립트 무력화 (한 번만)
 window.addEventListener("DOMContentLoaded", () => {
   const blocker = document.querySelector(".loading-block");
   if (blocker) blocker.remove();
 });
 
-// =======================================
-// 기존 기능 (삭제 금지, 그대로 유지)
-// =======================================
+// =============================
+// Electron API 노출 (한 번만)
+// =============================
 contextBridge.exposeInMainWorld("electronAPI", {
+  /**
+   * 멀티방 진입 성공(1K 칩 감지) 시 메인 UI 전환용 이벤트 리스너 등록
+   */
+  onAutomationSuccess: (callback) => {
+    ipcRenderer.on("auto:success", (event, msg) => {
+      console.log("[PRELOAD] auto:success 수신됨", msg);
+      callback(msg);
+    });
+  },
   openLoginSite: (url) => ipcRenderer.send("open-login-site", url),
   printCookies: () => ipcRenderer.send("print-cookies"),
   getUserInfo: () =>
@@ -72,4 +77,3 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getSessionId: () => ipcRenderer.invoke("get-session-id"),
   startAutomation: () => ipcRenderer.send("start-automation"),
 });
-// (빈 파일)

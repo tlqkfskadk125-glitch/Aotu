@@ -7,7 +7,7 @@ import RoomSettingPanel from "./components/RoomSettingPanel";
 const tabList = ["배팅", "룸설정", "서식", "옵션"];
 
 function App() {
-	const [isLoggedIn, setIsLoggedIn] = useState(false);
+	const [uiState, setUIState] = useState("login");
 	const [domain, setDomain] = useState("");
 	const [activeTab, setActiveTab] = useState(tabList[0]);
 	const [nickname, setNickname] = useState("");
@@ -17,19 +17,30 @@ function App() {
 	const [autoStarted, setAutoStarted] = useState(false);
 
 	useEffect(() => {
-		if (window.electronAPI && window.electronAPI.onLoginDetected) {
-			const handler = (ok) => {
-				if (ok) setIsLoggedIn(true);
-			};
-			window.electronAPI.onLoginDetected(handler);
-			return () => {
-				window.electronAPI.onLoginDetected(() => {});
-			};
-		}
+		if (!window.electronAPI) return;
+
+		const loginHandler = (ok) => {
+			if (ok) setUIState("main");
+		};
+		const autoSuccessHandler = (msg) => {
+			console.log("[REACT] auto:success 수신됨:", msg);
+			setUIState("main");
+		};
+
+		window.electronAPI.onLoginDetected?.(loginHandler);
+		window.electronAPI.onAutomationSuccess?.(autoSuccessHandler);
+
+		return () => {
+			if (window.require) {
+				const { ipcRenderer } = window.require('electron');
+				ipcRenderer?.removeAllListeners?.("login-success-detected");
+				ipcRenderer?.removeAllListeners?.("auto:success");
+			}
+		};
 	}, []);
 
 	// 로그인 UI
-	if (!isLoggedIn) {
+	if (uiState !== "main") {
 		return (
 			<div className="login-container">
 				<h1 className="login-title">Last_Auto 1.0</h1>
@@ -84,46 +95,46 @@ function App() {
 		);
 	}
 
-	return (
-		<div className="main-ui">
-			<nav className="tab-bar">
-				{tabList.map((tab) => (
-					<button
-						key={tab}
-						onClick={() => setActiveTab(tab)}
-						className={`tab ${activeTab === tab ? "active" : ""}`}
-					>
-						{tab}
-					</button>
-				))}
-			</nav>
-			<div className="content">
+		return (
+			<div className="main-ui">
+				<nav className="tab-bar">
+					{tabList.map((tab) => (
+						<button
+							key={tab}
+							onClick={() => setActiveTab(tab)}
+							className={`tab ${activeTab === tab ? "active" : ""}`}
+						>
+							{tab}
+						</button>
+					))}
+				</nav>
+				<div className="content">
 						{activeTab === "배팅" && <BettingPage />}
-				{activeTab === "룸설정" && <RoomSettingPanel />}
-				{activeTab === "서식" && <FormatPanel />}
+					{activeTab === "룸설정" && <RoomSettingPanel />}
+					{activeTab === "서식" && <FormatPanel />}
 						{activeTab === "옵션" && (
 							<OptionsPanel
-								onLogout={() => { setIsLoggedIn(false); setDomain(""); }}
+								onLogout={() => { setUIState("login"); setDomain(""); }}
 								nickname={nickname}
 								money={money}
 								point={point}
 								onRefreshMoney={async () => {
-									if (window.electronAPI?.refreshMoney) {
-										const newMoney = await window.electronAPI.refreshMoney();
-										setMoney(newMoney || "-");
-									}
-								}}
+								if (window.electronAPI?.refreshMoney) {
+									const newMoney = await window.electronAPI.refreshMoney();
+									setMoney(newMoney || "-");
+								}
+							}}
 								onRefreshPoint={async () => {
-									if (window.electronAPI?.refreshPoint) {
-										const newPoint = await window.electronAPI.refreshPoint();
-										setPoint(newPoint || "-");
-									}
-								}}
+								if (window.electronAPI?.refreshPoint) {
+									const newPoint = await window.electronAPI.refreshPoint();
+									setPoint(newPoint || "-");
+								}
+							}}
 							/>
 						)}
+				</div>
 			</div>
-		</div>
-	);
+		);
 }
 
 export default App;

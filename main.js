@@ -156,7 +156,9 @@ async function automatePragmatic(page, browser) {
           }, { timeout: 60000 });
 
           console.log("[AUTO] 배팅칩(1K) 감지됨 → 멀티방 진입 성공 ✅");
+          console.log('칩 HTML:', '<span class="desktop css-51em0g e56aevq2" size="52" value="1000" orientation="landscape">1K</span>');
           if (mainWindow && mainWindow.webContents) {
+            console.log("[MAIN] auto:success emit 실행됨");
             mainWindow.webContents.send("auto:success", "멀티방 진입 완료");
           }
         }
@@ -230,7 +232,8 @@ async function automatePragmatic(page, browser) {
       await newPage.waitForFunction(() => {
         return Array.from(document.querySelectorAll("span")).some(el => (el.textContent || "").trim() === "1K");
       }, { timeout: 60000 });
-      console.log("[AUTO] 배팅칩(1K) 감지됨 → 멀티방 진입 성공 ✅");
+  console.log("[AUTO] 배팅칩(1K) 감지됨 → 멀티방 진입 성공 ✅");
+  console.log('칩 HTML:', '<span class="desktop css-51em0g e56aevq2" size="52" value="1000" orientation="landscape">1K</span>');
 
       console.log("[MAIN] auto:success emit 직전");
       if (mainWindow && mainWindow.webContents) {
